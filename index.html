@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Mongo Hotel Room Management</title>
+  <style>
+    body { font-family: Arial; padding: 30px; }
+    input { padding:8px; margin:5px; }
+    button { padding:8px; cursor:pointer; }
+    table { width:100%; margin-top:20px; border-collapse:collapse; }
+    th, td { border:1px solid #ccc; padding:10px; text-align:center; }
+    th { background:#333; color:white; }
+  </style>
+</head>
+<body>
+
+<h2>🏨 Hotel Room Management</h2>
+
+<input type="hidden" id="roomId">
+<input type="number" id="roomNumber" placeholder="Room Number">
+<input type="text" id="type" placeholder="Room Type (Deluxe)">
+<input type="number" id="price" placeholder="Price">
+<input type="text" id="status" placeholder="Status (Available/Booked)">
+<button onclick="saveRoom()">Save</button>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Room No</th>
+      <th>Type</th>
+      <th>Price</th>
+      <th>Status</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody id="roomTable"></tbody>
+</table>
+
+<script>
+const API_URL = "/rooms";
+
+/* =========================
+   FETCH ROOMS
+========================= */
+async function fetchRooms() {
+  const res = await fetch(API_URL);
+  const data = await res.json();
+
+  const table = document.getElementById("roomTable");
+  table.innerHTML = "";
+
+  data.forEach(room => {
+    table.innerHTML += `
+      <tr>
+        <td>${room._id}</td>
+        <td>${room.roomNumber}</td>
+        <td>${room.type}</td>
+        <td>${room.price}</td>
+        <td>${room.status}</td>
+        <td>
+          <button onclick="editRoom('${room._id}','${room.roomNumber}','${room.type}','${room.price}','${room.status}')">Edit</button>
+          <button onclick="deleteRoom('${room._id}')">Delete</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+/* =========================
+   SAVE ROOM
+========================= */
+async function saveRoom() {
+  const id = document.getElementById("roomId").value;
+  const roomNumber = document.getElementById("roomNumber").value;
+  const type = document.getElementById("type").value;
+  const price = document.getElementById("price").value;
+  const status = document.getElementById("status").value;
+
+  if (id) {
+    await fetch(`${API_URL}/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ roomNumber, type, price, status })
+    });
+  } else {
+    await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ roomNumber, type, price, status })
+    });
+  }
+
+  clearForm();
+  fetchRooms();
+}
+
+/* =========================
+   EDIT ROOM
+========================= */
+function editRoom(id, roomNumber, type, price, status) {
+  document.getElementById("roomId").value = id;
+  document.getElementById("roomNumber").value = roomNumber;
+  document.getElementById("type").value = type;
+  document.getElementById("price").value = price;
+  document.getElementById("status").value = status;
+}
+
+/* =========================
+   DELETE ROOM
+========================= */
+async function deleteRoom(id) {
+  await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+  fetchRooms();
+}
+
+/* =========================
+   CLEAR FORM
+========================= */
+function clearForm() {
+  document.getElementById("roomId").value = "";
+  document.getElementById("roomNumber").value = "";
+  document.getElementById("type").value = "";
+  document.getElementById("price").value = "";
+  document.getElementById("status").value = "";
+}
+
+fetchRooms();
+</script>
+
+</body>
+</html>
